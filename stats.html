@@ -1,0 +1,143 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20fill='%2328647e'/%3E%3Ctext%20x='32'%20y='45'%20font-size='36'%20text-anchor='middle'%20fill='%23fff'%20font-family='Arial'%20font-weight='bold'%3E%E7%A0%94%3C/text%3E%3C/svg%3E">
+<title>号码研究所 · 统计</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;padding:0}
+body{overflow-x:hidden;background:#eef3f5;color:#1c2b33;font-family:"Microsoft YaHei",Arial,sans-serif;font-size:16px}
+.wrap{width:390px;max-width:100%;margin:0 auto;padding:0 3px 30px;overflow:hidden}
+.hd{background:#fff;border-bottom:2px solid #28647e;display:flex;justify-content:space-between;align-items:center;padding:8px 5px}
+.hd b{font-size:24px}.hd a{font-size:16px;color:#28647e;text-decoration:none;border:1px solid #28647e;padding:4px 8px}
+.blk{margin:4px 0 0;background:#fff;border:1px solid #b9cbd2;border-radius:0}
+.blk>h2{margin:0;font-size:21px;line-height:36px;padding:2px 6px;background:#28647e;color:#fff;display:flex;justify-content:space-between}
+.blk>h2 i{font-style:normal;font-size:12px;font-weight:400;opacity:.92}
+.box{padding:6px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cell{aspect-ratio:1;display:grid;place-items:center;font:700 15px/1 Arial;color:#4c5f68;background:#e9eff1;border:1px solid #dde6ea}
+.cell.h1{background:#d5e6ec;color:#2c4a56}.cell.h2{background:#9dc6d3;color:#173842}.cell.h3{background:#4f8fa3;color:#fff}.cell.h4{background:#bb3b38;color:#fff}
+.spark{height:72px}.spark svg{width:100%;height:100%;display:block}
+.row{display:grid;font-size:16px;line-height:36px;min-height:36px;border-top:1px solid #d3dfe4;padding:0 4px}
+.row span{padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row.hd{background:#dfeaef;font-weight:800;font-size:15px;color:#274a5b}
+.row em{font-style:normal;color:#c0392b;font-weight:800}
+.bars{display:flex;flex-direction:column;gap:5px}
+.bar{display:grid;grid-template-columns:52px 1fr 54px;align-items:center;gap:6px;font-size:15px;color:#4c5f68}
+.bar .t{height:12px;background:#e9eff1;border:1px solid #dde6ea;overflow:hidden}
+.bar .f{display:block;height:100%;background:#28647e}
+.bar em{font-style:normal;text-align:right;color:#28647e;font-weight:800}
+.note{font-size:13px;line-height:1.7;color:#5b717c;text-align:center;margin:8px 0 0}
+</style></head><body><div class="wrap">
+<div class="hd"><b>号码研究所 · 统计</b><a href="index.html">← 返回首页</a></div>
+<div id="app"><p class="note">统计图表加载中…</p></div>
+<p class="note">统计图表仅在本子页；首页只放资料表格<br>数据来自公开开奖信息，仅供参考</p>
+</div>
+<script>
+(function(){
+'use strict';
+var SRC=['https://789012.com/','https://raw.githubusercontent.com/BYD666-WQ/xingchen-caixun/gh-pages/','https://cdn.jsdelivr.net/gh/BYD666-WQ/xingchen-caixun@gh-pages/'];
+var RED=[1,2,7,8,12,13,18,19,23,24,29,30,34,35,40,45,46];
+var BLUE=[3,4,9,10,14,15,20,25,26,31,36,37,41,42,47,48];
+var ZOD=['鼠','牛','虎','兔','龙','蛇','马','羊','猴','鸡','狗','猪'];
+function pad(n){return (n<10?'0':'')+n;}
+function fetchJSON(f,i){
+  i=i||0; if(i>=SRC.length) return Promise.reject(new Error('x'));
+  var c=new AbortController(); var t=setTimeout(function(){c.abort();},5000);
+  return fetch(SRC[i]+'data/'+f+'?v='+Math.floor(Date.now()/30000),{cache:'no-store',signal:c.signal})
+    .then(function(r){clearTimeout(t);if(!r.ok)throw new Error('HTTP');return r.json();})
+    .catch(function(){clearTimeout(t);return fetchJSON(f,i+1);});
+}
+function blk(title,sub,inner){ return '<section class="blk"><h2>'+title+'<i>'+sub+'</i></h2>'+inner+'</section>'; }
+function bars(items,max,unit){
+  return '<div class="bars">'+items.map(function(x){
+    var w=Math.max(4,Math.round(x.v/Math.max(max,1)*100));
+    return '<div class="bar"><span>'+x.k+'</span><span class="t"><span class="f" style="width:'+w+'%"></span></span><em>'+x.v+(unit||'')+'</em></div>';
+  }).join('')+'</div>';
+}
+Promise.all([fetchJSON('manual-draw.json'),fetchJSON('draw.json')]).then(function(res){
+  var manual=res[0]||{};
+  var H=(manual.history||[]).filter(function(h){return h&&h.nums&&h.nums.length===7;}).sort(function(a,b){return b.issue-a.issue;});
+  var html='';
+  // 热力
+  var m={}; for(var n=1;n<=49;n++) m[n]=0;
+  H.slice(0,20).forEach(function(h){h.nums.forEach(function(x){var v=parseInt(x.c,10); if(m[v]!=null) m[v]++;});});
+  var max=1; for(var k in m){ if(m[k]>max) max=m[k]; }
+  var g='<div class="grid">';
+  for(var i=1;i<=49;i++){
+    var r=m[i]/max, cls=r>=0.8?'h4':(r>=0.55?'h3':(r>=0.3?'h2':(r>0?'h1':'')));
+    g+='<span class="cell '+cls+'" title="'+i+': '+m[i]+' 次">'+pad(i)+'</span>';
+  }
+  g+='</div>';
+  html+=blk('号码热力','近 20 期 · 出现频次','<div class="box">'+g+'</div>');
+  // 和值走势
+  var sums=H.slice(0,16).reverse().map(function(h){return h.nums.reduce(function(a,x){return a+parseInt(x.c,10);},0);});
+  var mx=Math.max.apply(null,sums), mn=Math.min.apply(null,sums), sp=(mx-mn)||1; mx+=sp*0.12; mn-=sp*0.12;
+  var pts=sums.map(function(v,idx){var x=idx*300/(sums.length-1);var y=72-((v-mn)/(mx-mn))*58-7;return x.toFixed(1)+','+y.toFixed(1);}).join(' ');
+  var chips='';
+  var bands=[[0,'<150'],[1,'150-199'],[2,'200-249'],[3,'250+']];
+  bands.forEach(function(b){
+    var c=sums.filter(function(s){ if(b[0]===0)return s<150; if(b[0]===1)return s>=150&&s<=199; if(b[0]===2)return s>=200&&s<=249; return s>=250; }).length;
+    chips+='<span style="border:1px solid #b9cbd2;padding:5px 8px;font-size:15px">'+b[1]+' <b style="color:#28647e">'+c+'</b> 期</span>';
+  });
+  html+=blk('和值走势','近 16 期 · 7 球和','<div class="box"><div class="spark"><svg viewBox="0 0 300 72" preserveAspectRatio="none"><polyline points="'+pts+'" fill="none" stroke="#28647e" stroke-width="2.6"/></svg></div><div style="display:flex;flex-wrap:wrap;gap:4px">'+chips+'</div></div>');
+  // 遗漏
+  var list=[];
+  for(var num=1;num<=49;num++){
+    var s=pad(num), idx=-1;
+    for(var j=0;j<H.length;j++){ if(H[j].nums.some(function(x){return x.c===s;})){ idx=j; break; } }
+    list.push({k:s, v: idx<0?H.length:idx});
+  }
+  list.sort(function(a,b){return b.v-a.v;});
+  html+=blk('遗漏统计','距上次出现期数 · Top16','<div class="box">'+bars(list.slice(0,16),list[0].v,'期')+'</div>');
+  // 生肖
+  var zm={}; H.slice(0,20).forEach(function(h){h.nums.forEach(function(x){zm[x.z]=(zm[x.z]||0)+1;});});
+  var zl=ZOD.map(function(z){return {k:z,v:zm[z]||0};}).sort(function(a,b){return b.v-a.v;});
+  html+=blk('生肖频次','近 20 期 · 7 球生肖','<div class="box">'+bars(zl,zl[0].v,'次')+'</div>');
+  // 波色
+  var bm={红:0,蓝:0,绿:0};
+  H.slice(0,20).forEach(function(h){h.nums.forEach(function(x){ if(bm[x.color]!=null) bm[x.color]++; });});
+  html+=blk('波色分布','近 20 期 · 红蓝绿','<div class="box">'+bars([{k:'红波',v:bm['红']},{k:'蓝波',v:bm['蓝']},{k:'绿波',v:bm['绿']}],Math.max(bm['红'],bm['蓝'],bm['绿'],1),'球')+'</div>');
+  // ===== 统计明细表（从首页移入的统计板块） =====
+  function rowT(cols,cells){ return '<div class="row" style="grid-template-columns:'+cols+'">'+cells.map(function(c){return '<span>'+c+'</span>';}).join('')+'</div>'; }
+  function headT(cols,cells){ return '<div class="row hd" style="grid-template-columns:'+cols+'">'+cells.map(function(c){return '<span>'+c+'</span>';}).join('')+'</div>'; }
+  function blkT(title,sub,cols,headCells,rows){ return '<section class="blk"><h2>'+title+'<i>'+sub+'</i></h2>'+headT(cols,headCells)+rows.join('')+'</section>'; }
+  var lastN=function(n){return H.slice(0,n);};
+  var allN=function(n){var a=[];lastN(n||20).forEach(function(h){h.nums.forEach(function(x){a.push(x);});});return a;};
+  var palette={'红':'#c0392b','蓝':'#28647e','绿':'#2c7a45'};
+  // 冷热号榜
+  (function(){ var m={}; allN(20).forEach(function(x){m[x.c]=(m[x.c]||0)+1;}); var arr=Object.keys(m).map(function(k){return {k:k,v:m[k]};}).sort(function(a,b){return b.v-a.v;}); var rows=arr.slice(0,8).concat(arr.slice(-8)).map(function(e){return rowT('56px 86px 86px 1fr',[e.k,e.v,'近 20 期',e.v>=5?'热号':'冷号']);}); html+=blkT('冷热号榜','近 20 期前 8 热 + 后 8 冷','56px 86px 86px 1fr',['号码','次数','区间','判定'],rows); })();
+  // 遗漏
+  (function(){ var list=[]; for(var n=1;n<=49;n++){var s=pad(n),idx=-1;for(var i=0;i<H.length;i++){if(H[i].nums.some(function(x){return x.c===s;})){idx=i;break;}}list.push({n:s,o:idx<0?H.length:idx});} list.sort(function(a,b){return b.o-a.o;}); var rows=list.slice(0,16).map(function(x){return rowT('56px 86px 86px 1fr',[x.n,x.o+' 期','遗漏 Top16','号码 '+x.n]);}); html+=blkT('遗漏统计','距上次出现期数','56px 86px 86px 1fr',['号码','遗漏期数','排名','说明'],rows); })();
+  // 和值区间
+  (function(){ var rows=[]; lastN(16).forEach(function(h){var s=h.nums.reduce(function(a,x){return a+parseInt(x.c,10);},0);var band=s<150?'<150':(s<=199?'150-199':(s<=249?'200-249':'250+'));rows.push(rowT('62px 78px 92px 1fr',[h.issue,s,band,'7 球和值']));}); html+=blkT('和值区间','近 16 期 · 7 球和值','62px 78px 92px 1fr',['期号','和值','区间','说明'],rows); })();
+  // 连号
+  (function(){ var rows=lastN(16).map(function(h){var a=h.nums.map(function(x){return parseInt(x.c,10);}).sort(function(x,y){return x-y;});var p=[];for(var i=1;i<a.length;i++){if(a[i]-a[i-1]===1)p.push(pad(a[i-1])+'-'+pad(a[i]));}return rowT('62px 78px 1fr 62px',[h.issue,p.length,p.join(' ')||'无',p.length?'有':'无']);}); html+=blkT('连号统计','近 16 期 · 相邻连号','62px 78px 1fr 62px',['期号','对数','连号组合','判定'],rows); })();
+  // 单双 / 大小 / 头数 / 合数 / 龙虎 / 家禽 / 男肖 / 连肖 / 同尾 / 连尾 / 区间 / 尾和 / 特码
+  function trend(title,sub,fn){ var rows=lastN(14).map(function(h){var v=fn(h);return rowT('58px 1fr 78px 62px',[h.issue,v[0],v[1],v[2]]);}); html+=blkT(title,sub,'58px 1fr 78px 62px',['期号','数值','统计','判定'],rows); }
+  trend('单双走势','近 14 期 · 单数/双数个数',function(h){var o=h.nums.filter(function(x){return parseInt(x.c,10)%2===1;}).length;return [o+' 单',(7-o)+' 双',o>4?'单多':(o<3?'双多':'均衡')];});
+  trend('大小走势','小 01-24 / 大 25-49',function(h){var b=h.nums.filter(function(x){return parseInt(x.c,10)>=25;}).length;return [b+' 大',(7-b)+' 小',b>4?'大多':(b<3?'小多':'均衡')];});
+  trend('头数走势','0-4 头',function(h){var a=h.nums.map(function(x){return Math.floor(parseInt(x.c,10)/10);});return [a.join(''),'最大 '+Math.max.apply(null,a)+' 头','头数串']});
+  trend('合数单双','个位+十位之和',function(h){var hs=h.nums.map(function(x){var n=parseInt(x.c,10);return n%10+Math.floor(n/10);});var o=hs.filter(function(v){return v%2===1;}).length;return [o+' 合单',(7-o)+' 合双',freqTop(h.nums.map(function(x){return x.z;}))];});
+  trend('龙虎走势','龙 01-24 / 虎 25-49',function(h){var d=h.nums.filter(function(x){return parseInt(x.c,10)<=24;}).length;return [d+' 龙',(7-d)+' 虎',d>4?'龙多':(d<3?'虎多':'均衡')];});
+  var FARM=['牛','马','羊','鸡','狗','猪'],MALE=['鼠','牛','虎','龙','马','猴','狗'];
+  trend('家禽野兽','家禽 6 肖 / 野兽 6 肖',function(h){var f=h.nums.filter(function(x){return FARM.indexOf(x.z)>=0;}).length;return [f+' 家禽',(7-f)+' 野兽',f>=4?'家禽多':(f<=2?'野兽多':'均衡')];});
+  trend('男肖女肖','男肖 7 个 / 女肖 5 个',function(h){var m=h.nums.filter(function(x){return MALE.indexOf(x.z)>=0;}).length;return [m+' 男肖',(7-m)+' 女肖',m>=4?'男肖多':(m<=2?'女肖多':'均衡')];});
+  (function(){ var rows=lastN(16).map(function(h){var Z=['鼠','牛','虎','兔','龙','蛇','马','羊','猴','鸡','狗','猪'];var a=h.nums.map(function(x){return Z.indexOf(x.z);}).sort(function(x,y){return x-y;});var p=[];for(var i=1;i<a.length;i++){if(a[i]-a[i-1]===1)p.push(Z[a[i-1]]+Z[a[i]]);}return rowT('58px 66px 1fr 62px',[h.issue,p.length,p.join(' ')||'无',p.length?'连肖':'无']);}); html+=blkT('连肖统计','十二生肖顺序相邻 · 近 16 期','58px 66px 1fr 62px',['期号','对数','连肖组合','判定'],rows); })();
+  (function(){ var rows=lastN(16).map(function(h){var m={};h.nums.forEach(function(x){var t=parseInt(x.c,10)%10;(m[t]=m[t]||[]).push(x.c);});var s=Object.keys(m).filter(function(t){return m[t].length>1;});return rowT('58px 66px 1fr 62px',[h.issue,s.length,s.join('/')||'无',s.length?'有同尾':'无']);}); html+=blkT('同尾号','同一尾数 ≥2 个 · 近 16 期','58px 66px 1fr 62px',['期号','同尾组','尾数组','判定'],rows); })();
+  (function(){ var rows=lastN(16).map(function(h){var t=h.nums.map(function(x){return parseInt(x.c,10)%10;}).sort(function(x,y){return x-y;});var p=[];for(var i=1;i<t.length;i++){if(t[i]-t[i-1]===1)p.push(t[i-1]+'-'+t[i]);}return rowT('58px 66px 1fr 62px',[h.issue,p.length,p.join(' ')||'无',p.length?'连尾':'无']);}); html+=blkT('连尾号','相邻尾数差 1 · 近 16 期','58px 66px 1fr 62px',['期号','对数','连尾组合','判定'],rows); })();
+  (function(){ var rows=lastN(12).map(function(h){var c=[0,0,0,0,0];h.nums.forEach(function(x){var n=parseInt(x.c,10);c[Math.min(4,Math.floor((n-1)/10))]++;});return rowT('58px 1fr 78px 62px',[h.issue,c.join(' / '),c.filter(function(x){return x>0;}).length+' 区','区间']);}); html+=blkT('区间走势','五区 1-10…41-49 · 近 12 期','58px 1fr 78px 62px',['期号','五区个数','命中区数','备注'],rows); })();
+  (function(){ var rows=lastN(14).map(function(h){var t=h.nums.map(function(x){return parseInt(x.c,10)%10;});var s=t.reduce(function(a,b){return a+b;},0);return rowT('58px 78px 78px 1fr',[h.issue,s,(s/7).toFixed(1),t.join('.')]);}); html+=blkT('尾数和值','7 球尾数之和 · 近 14 期','58px 78px 78px 1fr',['期号','尾和','均值','尾数串'],rows); })();
+  (function(){ var rows=lastN(16).map(function(h){var sp=h.nums[6];return rowT('58px 62px 78px 1fr',[h.issue,sp.c,sp.z,sp.color+'波 · '+(sp.wuxing||'—')]);}); html+=blkT('特码走势','第 7 球（特码）· 近 16 期','58px 62px 78px 1fr',['期号','特码','生肖','属性'],rows); })();
+  (function(){ var rows=lastN(12).map(function(h){var zs=h.nums.slice(0,6).map(function(x){return x.z;}).join('');return rowT('58px 1fr 78px 62px',[h.issue,zs,'6 肖',h.issue]);}); html+=blkT('正码生肖','前 6 球生肖 · 近 12 期','58px 1fr 78px 62px',['期号','6 肖串','肖数','备注'],rows); })();
+  (function(){ var rows=[],last=null,run=0; lastN(16).forEach(function(h){var o=h.nums.filter(function(x){return parseInt(x.c,10)%2===1;}).length;var cur=o>3?'单':'双';if(cur===last)run++;else{run=1;last=cur;}rows.push(rowT('58px 78px 78px 1fr',[h.issue,cur,run+' 连',run>=3?'连开':'普通']));}); html+=blkT('单双连开','单数过半=单 · 近 16 期','58px 78px 78px 1fr',['期号','形态','连开数','判定'],rows); })();
+  // 生肖/五行/波色明细
+  (function(){ var Z=['鼠','牛','虎','兔','龙','蛇','马','羊','猴','鸡','狗','猪']; var m={}; allN(20).forEach(function(x){m[x.z]=(m[x.z]||0)+1;}); var rows=Z.map(function(z){return rowT('56px 86px 86px 1fr',[z,m[z]||0,(m[z]||0)+' 次','近 20 期']);}); html+=blkT('生肖频次','近 20 期 · 12 生肖','56px 86px 86px 1fr',['生肖','次数','统计','说明'],rows); })();
+  (function(){ var F=['金','木','水','火','土']; var m={}; allN(20).forEach(function(x){if(x.wuxing)m[x.wuxing]=(m[x.wuxing]||0)+1;}); var rows=F.map(function(w){return rowT('56px 86px 86px 1fr',[w,m[w]||0,(m[w]||0)+' 次','五行']);}); html+=blkT('五行频次','近 20 期 · 金木水火土','56px 86px 86px 1fr',['五行','次数','统计','说明'],rows); })();
+  (function(){ var rows=lastN(14).map(function(h){var c={红:0,蓝:0,绿:0};h.nums.forEach(function(x){c[x.color]=(c[x.color]||0)+1;});return rowT('58px 78px 78px 1fr',[h.issue,c['红'],c['蓝'],c['绿']]);}); html+=blkT('波色走势','近 14 期 · 红/蓝/绿','58px 78px 78px 1fr',['期号','红波','蓝波','绿波'],rows); })();
+  function freqTop(arr){var m={};arr.forEach(function(k){m[k]=(m[k]||0)+1;});var ks=Object.keys(m).sort(function(a,b){return m[b]-m[a];});return ks.length?ks[0]:'—';}
+
+  document.getElementById('app').innerHTML=html;
+}).catch(function(){
+  document.getElementById('app').innerHTML='<p class="note">数据源暂不可用，请稍后刷新</p>';
+});
+})();
+</script></body></html>
