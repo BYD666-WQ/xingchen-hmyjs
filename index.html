@@ -5,10 +5,10 @@
 body{background:#eef3f7;color:#1b2b35;font-family:"PingFang SC","Microsoft YaHei",sans-serif;font-size:15px;line-height:1.55}
 .app{width:390px;max-width:100%;margin:0 auto;padding-bottom:72px;overflow:hidden}
 .top{padding:12px 12px 8px;background:#fff;border-bottom:1px solid #d3e0e6;display:flex;justify-content:space-between;align-items:center}
-.brand{display:flex;align-items:center;gap:8px}.logo{width:36px;height:36px;border-radius:4px;background:#1f5f7a;color:#fff;display:grid;place-items:center;font:900 13px/1 "Courier New",monospace}
+.brand{display:flex;align-items:center;gap:8px;text-decoration:none;color:inherit}.logo{width:36px;height:36px;border-radius:4px;background:#1f5f7a;color:#fff;display:grid;place-items:center;font:900 13px/1 "Courier New",monospace}
 .brand b{font:900 21px/1 sans-serif}.brand span{display:block;margin-top:4px;font:700 10px/1 "Courier New",monospace;color:#61757f}
 .chip{font:800 12px/1 "Courier New",monospace;color:#15475d;border:1px solid #d3e0e6;padding:8px;white-space:nowrap}
-main{padding:8px 12px 0}.row1{display:flex;justify-content:space-between;font:700 11px/1.4 "Courier New",monospace;color:#61757f}.row1 b{color:#1f5f7a}
+main{padding:8px 6px 0}.row1{display:flex;justify-content:space-between;font:700 11px/1.4 "Courier New",monospace;color:#61757f}.row1 b{color:#1f5f7a}
 .tabs{display:flex;gap:1px;background:#d3e0e6;border:1px solid #d3e0e6;margin-top:8px}.tab{flex:1;min-height:40px;border:0;background:#fff;color:#61757f;font:800 14px/1 sans-serif}.tab.on{background:#1f5f7a;color:#fff}
 .hero{border:1px solid #d3e0e6;background:#fff;padding:10px;margin-top:8px}.hl small{font:800 10px/1 "Courier New",monospace;color:#61757f}.hl b{display:block;margin-top:4px;font:900 34px/1 "Courier New",monospace;color:#b93c3c}.hl span{display:block;margin-top:4px;font:700 12px/1.4 "Courier New",monospace;color:#61757f}
 .balls{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}.b{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#1f5f7a;color:#fff;font:900 24px/1 Arial}.b.r{background:#b93c3c}.b.g{background:#3f7d5a}.b.sp{box-shadow:0 0 0 2px #f1dada}.plus{font:900 24px/44px Arial;color:#b93c3c;width:14px;text-align:center}
@@ -62,7 +62,7 @@ function bj(n){return parseInt(n,10)>=25;}
 function dsum(n){n=parseInt(n,10);return n%10+Math.floor(n/10);}
 var IDIOMS=[['马到成功',['马']],['龙马精神',['龙','马']],['守株待兔',['兔']],['画蛇添足',['蛇']],['猴年马月',['猴','马']],['鸡犬不宁',['鸡','狗']],['九牛一毛',['牛']],['虎头蛇尾',['虎','蛇']],['羊入虎口',['羊','虎']],['猪狗不如',['猪','狗']],['鼠目寸光',['鼠']],['生龙活虎',['龙','虎']]];
 function compute(kind,idx){
- var g=state.games[state.game];var H=g.hist;var h=H[idx];var sp=h.nums[6];var base=H[idx+1]||sp;
+ var g=state.games[state.game];var H=g.hist;var h=H[idx];var sp=h.nums[6];var base=(H[idx+1]?H[idx+1].nums[6]:sp);
  var w5=H.slice(idx+1,idx+6);if(!w5.length)w5=H.slice(idx+1);
  var w10=H.slice(idx+1,idx+11);if(!w10.length)w10=H.slice(idx+1);
  if(kind==='parity'){var p=odd(base.c)?'单':'双';var zs=topZod(w5,2);return {rec:p+'数+'+zs.join(''),ok:(odd(sp.c)?'单':'双')===p&&zs.indexOf(sp.z)>=0};}
@@ -72,7 +72,7 @@ function compute(kind,idx){
  if(kind==='four'){var f4=topZod(w5,4);return {rec:f4.join(''),ok:f4.indexOf(sp.z)>=0};}
  if(kind==='inner3'){var c3=topNums(w5,3);return {rec:c3.join(''),ok:c3.indexOf(sp.c)>=0};}
  if(kind==='killTable'){var kz=base.z,ks=dsum(base.c),kh=attr(base.c).color+(odd(base.c)?'单':'双'),kt=parseInt(base.c,10)%10;return {rec:kz+' '+ks+'合 '+kt+'尾',ok:sp.z!==kz&&dsum(sp.c)!==ks&&(attr(sp.c).color+(odd(sp.c)?'单':'双'))!==kh&&(parseInt(sp.c,10)%10)!==kt};}
- if(kind==='killTails'){var pv=H[idx+1]||sp;var t1=parseInt(pv.c,10)%10;var tails=[t1,(t1+1)%10];return {rec:tails.join('.')+'尾',ok:tails.indexOf(parseInt(sp.c,10)%10)<0};}
+ if(kind==='killTails'){var pv=(H[idx+1]?H[idx+1].nums[6]:sp);var t1=parseInt(pv.c,10)%10;var tails=[t1,(t1+1)%10];return {rec:tails.join('.')+'尾',ok:tails.indexOf(parseInt(sp.c,10)%10)<0};}
  if(kind==='sixSix'){var z6=topZod(w5,6),n6=topNums(w5,6);return {rec:z6.join(''),ok:z6.indexOf(sp.z)>=0||n6.indexOf(sp.c)>=0};}
  if(kind==='set5'){var a5=topZod(w5,5);return {rec:a5.join(''),ok:a5.indexOf(sp.z)>=0};}
  if(kind==='set7'){var a7=topZod(w5,7);return {rec:a7.join(''),ok:a7.indexOf(sp.z)>=0};}
@@ -105,7 +105,7 @@ function renderAll(){
  document.getElementById('heroNums').innerHTML=balls+'<span class="plus">+</span><span class="b'+(sp.color==='红'?' r':(sp.color==='蓝'?' bl':' g'))+' sp">'+esc(sp.c)+'</span>';
  state.cdTarget=nextDraw(g.daily);
  document.getElementById('cdLabel').textContent='NEXT · '+g.name+' 第 '+(Number(h.issue)+1)+' 期';
- document.getElementById('topIssue').textContent='新港 '+h.issue+' 期';
+ document.getElementById('topIssue').textContent='新港 '+h.issue+' 期';document.getElementById('upd').textContent='已同步 · '+h.issue+' 期';
  var rows=g.hist.slice(0,16);var hh='<div class="tr head"><span>期号</span><span>开奖号码</span><span>特码</span></div>';
  rows.forEach(function(x){var z=x.nums.slice(0,6).map(function(n){return n.c;}).join(' ')+' + '+x.nums[6].c;hh+='<div class="tr"><span><b>'+esc(x.issue)+'</b></span><span>'+esc(z)+'</span><em>'+esc(x.nums[6].c)+' '+esc(x.nums[6].z)+'</em></div>';});
  document.getElementById('histRows').innerHTML=hh;
